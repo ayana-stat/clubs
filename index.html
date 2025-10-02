@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Involvement Dashboard</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <!-- D3.js for parsing CSV data -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        /* Custom styles for a polished look */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5; /* Light grey background */
+        }
+        .tab-button {
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-button.active {
+            border-bottom-color: #3b82f6; /* blue-500 */
+            color: #3b82f6;
+            font-weight: 600;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+        .kpi-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        /* Style for loading indicator */
+        #loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3b82f6;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">Student Involvement Dashboard</h1>
+            <p class="text-gray-600 mt-2 max-w-2xl mx-auto">A comprehensive analysis of extracurricular activities and academic balance.</p>
+        </header>
+
+        <!-- File Input Section - REMOVED -->
+        
+        <!-- Filter Container -->
+        <div id="filter-container" class="mb-8 bg-white p-4 rounded-xl shadow-md flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-4 hidden">
+            <label for="programFilter" class="block text-sm font-medium text-gray-700">Filter by Program:</label>
+            <select id="programFilter" class="block w-full max-w-xs mt-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+            </select>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loader-container" class="flex justify-center items-center h-64">
+             <div id="loader"></div>
+        </div>
+
+        <!-- Main Dashboard Content -->
+        <main id="dashboard-content" class="hidden">
+            <!-- Tab Navigation -->
+            <div class="border-b border-gray-200 mb-8">
+                <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                    <button class="tab-button active text-lg py-4 px-1" data-tab="overall-analysis">
+                        Overall Analysis
+                    </button>
+                    <button class="tab-button text-lg py-4 px-1 text-gray-500 hover:text-gray-700" data-tab="remarks">
+                        Student Remarks
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Tab Content -->
+            <div id="tab-content">
+                <!-- Overall Analysis Tab -->
+                <div class="tab-pane active" id="overall-analysis">
+                    <!-- Charts Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="kpi-card"><h3 class="font-bold text-lg mb-4">Student Engagement</h3><div class="chart-container" style="height: 300px;"><canvas id="engagementPieChart"></canvas></div></div>
+                        <div class="kpi-card flex flex-col items-center justify-center text-center"><h3 class="font-bold text-lg mb-4">Average Clubs per Student</h3><p id="avgClubsMetric" class="text-7xl font-extrabold text-green-600">0.0</p></div>
+                        <div class="kpi-card lg:col-span-2"><h3 class="font-bold text-lg mb-4">Average Weekly Workload (Hours)</h3><div class="chart-container"><canvas id="avgWorkloadChart"></canvas></div></div>
+                        <div class="kpi-card"><h3 class="font-bold text-lg mb-4">Top 5 Engaged Students</h3><div class="chart-container"><canvas id="topActivityChart"></canvas></div></div>
+                        <div class="kpi-card"><h3 class="font-bold text-lg mb-4">Top 5 Academically Focused Students</h3><div class="chart-container"><canvas id="topStudyChart"></canvas></div></div>
+                        <div class="kpi-card"><h3 class="font-bold text-lg mb-4">Club Distribution (for Engaged Students)</h3><div class="chart-container" style="height: 300px;"><canvas id="clubDistributionPieChart"></canvas></div></div>
+                        <div class="kpi-card"><h3 class="font-bold text-lg mb-4">Leadership vs. Membership</h3><div class="chart-container" style="height: 300px;"><canvas id="leadershipDonutChart"></canvas></div><p id="leadership-rate" class="text-center font-bold text-xl mt-2"></p></div>
+                        <div class="kpi-card lg:col-span-2"><h3 class="font-bold text-lg mb-4">Activity to Study Hour Ratio</h3><div class="chart-container"><canvas id="activityStudyRatioChart"></canvas></div></div>
+                    </div>
+                </div>
+                
+                <!-- Remarks Tab -->
+                <div class="tab-pane hidden" id="remarks">
+                     <div class="space-y-6" id="remarks-container"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            Chart.register(ChartDataLabels);
+            Chart.defaults.font.family = "'Inter', sans-serif";
+
+            const loaderContainer = document.getElementById('loader-container');
+            const dashboardContent = document.getElementById('dashboard-content');
+            const filterContainer = document.getElementById('filter-container');
+            
+            let fullDataset = [];
+            let chartInstances = {};
+
+            const commonOptions = {
+// ... existing code ... -->
+            
+            const leadershipKeywords = ['president', 'secretary', 'head', 'treasurer', 'rep', 'coordinator', 'usc', 'council', 'educator'];
+
+            // This function now loads data automatically
+            async function loadAndProcessData() {
+                const csvFilePath = 'Student_Activity.csv'; // Hardcoded file path
+                loaderContainer.classList.remove('hidden');
+
+                try {
+                    const response = await fetch(csvFilePath);
+                    if (!response.ok) {
+                         throw new Error(`Network response was not ok. Status: ${response.status}. Make sure you are running this from a local server.`);
+                    }
+                    const csvText = await response.text();
+                    
+                    const rawData = d3.csvParse(csvText);
+                    fullDataset = rawData.map(row => {
+                        const clubsData = cleanJsonString(row['Clubs/Center Involvement']);
+                        const activityHours = parseFloat(row['Total Activity Hours (per week)']) || 0;
+                        const studyHours = parseFloat(row['Study Hours (per week)']) || 0;
+                        
+                        let leadershipRoles = 0;
+                        Object.values(clubsData).forEach(role => {
+                            const roleLower = role.toLowerCase();
+                            if (leadershipKeywords.some(keyword => roleLower.includes(keyword))) {
+                                leadershipRoles++;
+                            }
+                        });
+
+                        return {
+                            studentId: row['Student ID'],
+                            name: row['Name'],
+                            programme: row['Programme Name'] ? row['Programme Name'].trim() : 'Unknown',
+                            numClubs: Object.keys(clubsData).length,
+                            totalActivityHours: activityHours,
+                            studyHours: studyHours,
+                            leadershipRoles: leadershipRoles,
+                            memberRoles: Object.keys(clubsData).length - leadershipRoles,
+                            activityStudyRatio: studyHours > 0 ? (activityHours / studyHours) : activityHours,
+                            remarks: row['Remarks (Impact/Observation)'] ? row['Remarks (Impact/Observation)'].trim() : null
+                        };
+                    });
+                    loaderContainer.classList.add('hidden');
+                    dashboardContent.classList.remove('hidden');
+                    filterContainer.classList.remove('hidden');
+                    initializeDashboard(fullDataset);
+                } catch (error) {
+                    console.error("Error processing file:", error);
+                    loaderContainer.innerHTML = `<p class="text-red-500 font-semibold">Failed to load data. Please ensure the file '${csvFilePath}' is in the same directory and you are running this from a local web server.</p>`;
+                }
+            }
+            
+            function cleanJsonString(s) {
+                if (typeof s !== 'string' || !s.trim()) return {};
+// ... existing code ... -->
+                document.getElementById('programFilter').addEventListener('change', updateDashboardByFilter);
+                updateDashboard(data);
+            }
+
+            function populateProgramFilter(data) {
+// ... existing code ... -->
+                    });
+                });
+            }
+
+            // Automatically load data when the page is ready
+            loadAndProcessData();
+        });
+    </script>
+</body>
+</html>
+
